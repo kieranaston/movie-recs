@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { C, M, NEW_RELEASE_MONTHS, monthsSince, priorWeight, wr } from '@/lib/scoring';
+import { C, M, NEW_RELEASE_MONTHS, monthsSince, priorWeight, wr, ROTATE_POOL, rotateWeekly } from '@/lib/scoring';
 
 const now = new Date('2026-10-01T00:00:00Z');
 
@@ -39,5 +39,17 @@ describe('new-release prior', () => {
     expect(fanFavouriteNew).toBeLessThan(establishedGreat);
     // …but once it has years of votes behind it, it can rank on its own merits.
     expect(wr(9.1, 1260, '2020-08-01', now)).toBeGreaterThan(establishedGreat);
+  });
+});
+
+describe('weekly rotation', () => {
+  const ranked = Array.from({ length: 100 }, (_, i) => ({ id: i + 1 }));
+  const ids = (week: number) => rotateWeekly(ranked, week).map((m) => m.id);
+
+  it('reorders only the top pool, stably within a week and differently the next', () => {
+    expect(ids(3000)).toEqual(ids(3000));
+    expect(ids(3000).slice(0, 20)).not.toEqual(ids(3001).slice(0, 20));
+    expect(ids(3000).slice(0, ROTATE_POOL).sort((a, b) => a - b)).toEqual(ranked.slice(0, ROTATE_POOL).map((m) => m.id));
+    expect(ids(3000).slice(ROTATE_POOL)).toEqual(ranked.slice(ROTATE_POOL).map((m) => m.id));
   });
 });

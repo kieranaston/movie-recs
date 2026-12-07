@@ -12,8 +12,7 @@ test.describe('catalog', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Discover Movies' })).toBeAttached(); // for screen readers only
     await expect(page.getByText('The Dark Knight').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Open menu' }).click();
-    await expect(page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Watchlist' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Watchlist' })).toBeVisible();
   });
 
   test('sends security headers', async ({ request }) => {
@@ -34,30 +33,21 @@ test.describe('catalog', () => {
 });
 
 test.describe('movie page', () => {
-  test('lists the cast and director', async ({ page }) => {
+  test('shows the same details as the TV app', async ({ page }) => {
     await page.goto('/movie/155');
-    const cast = page.getByRole('region', { name: 'Cast' });
-    await expect(cast.getByText('Christian Bale')).toBeVisible();
-    await expect(cast.getByText('Joker')).toBeVisible();
-    await expect(page.getByText('Directed by')).toContainText('Christopher Nolan');
+    const movie = page.locator('main article');
+    await expect(movie).toContainText('2h 32m  ·  2008  ·  8.5');
+    await expect(movie.locator('p', { hasText: 'Directed by' })).toContainText('Christopher Nolan');
+    await expect(movie.locator('p', { hasText: 'Starring' })).toContainText('Christian Bale, Heath Ledger');
+    await expect(movie.getByRole('link')).toHaveCount(0); // no outside links
   });
 
-  test('clips a long overview behind a Read more toggle', async ({ page }) => {
+  test('shows the whole description', async ({ page }) => {
     await page.goto('/movie/155');
-    const section = page.locator('section[aria-labelledby="overview-heading"]');
-    const overview = () => section.locator('div.relative > p').first().boundingBox();
-    const readMore = section.getByRole('button', { name: 'Read more' });
-
-    await expect(readMore).toBeVisible();
-    const clipped = await overview();
-    await readMore.click();
-    await expect(section.getByRole('button', { name: 'Show less' })).toBeVisible();
-    const expanded = await overview();
-    expect(expanded!.height).toBeGreaterThan(clipped!.height);
-
-    await section.getByRole('button', { name: 'Show less' }).click();
-    await expect(readMore).toBeVisible();
-    expect((await overview())!.height).toBeCloseTo(clipped!.height, 0);
+    const overview = page.getByText('A film used by the end-to-end tests.');
+    await expect(overview).toBeVisible();
+    expect(await overview.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Read more' })).toHaveCount(0);
   });
 
   test('adds to and removes from the watchlist', async ({ page, request, context }) => {
@@ -91,32 +81,11 @@ test.describe('movie page', () => {
     expect(await ids()).not.toContain(27205);
   });
 
-  test('marks a movie watched and rates it', async ({ page, context }) => {
-    await signIn(context);
-    const saved = () => page.waitForResponse((r) => r.request().method() === 'POST' && r.ok());
-
-    await page.goto('/movie/27205');
-    let done = saved();
-    await page.getByRole('button', { name: 'Mark as watched' }).click();
-    await expect(page.getByRole('button', { name: 'Remove from watched' })).toBeVisible();
-    await done;
-
-    done = saved();
-    const slider = page.getByRole('slider', { name: 'Your rating out of 10' });
-    await slider.focus();
-    await slider.press('ArrowRight'); // 5.0 → 5.1, saving a decimal rating
-    await expect(slider).toHaveValue('5.1');
-    await done;
-
-    await page.goto('/watched');
-    await expect(page.getByText('Inception')).toBeVisible();
-    await expect(page.getByText('5.1')).toBeVisible();
-  });
 });
 
-test.describe('owner login', () => {
+test.describe('about and owner sign-in', () => {
   test('rejects a wrong password, then signs in and out', async ({ page }) => {
-    await page.goto('/login');
+    await page.goto('/about');
     await page.getByLabel('Password').fill('nope');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByText('Wrong password.')).toBeVisible();
@@ -124,13 +93,21 @@ test.describe('owner login', () => {
     await page.getByLabel('Password').fill('e2e-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.waitForURL((url) => url.pathname === '/'); // the login redirects home once the cookie is set
-    await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'Signed in' })).toBeVisible();
+    await page.goto('/about');
+    await expect(page.getByRole('heading', { name: /^Signed in/ })).toBeVisible();
 
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.waitForURL((url) => url.pathname === '/');
-    await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await page.goto('/about');
+    await expect(page.getByRole('heading', { name: 'Owner sign-in' })).toBeVisible();
+  });
+
+  test('credits TMDB and IMDb, and the old sign-in address leads here', async ({ page }) => {
+    await page.goto('/login?locked=1');
+    await expect(page).toHaveURL('/about?locked=1');
+    await expect(page.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'The Movie Database (TMDB)' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'imdb.com' })).toBeVisible();
   });
 
   test('the API refuses writes without a token', async ({ request }) => {

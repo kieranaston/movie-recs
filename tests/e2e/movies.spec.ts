@@ -33,7 +33,7 @@ for (const [size, use] of [['desktop', { viewport: { width: 1280, height: 800 } 
       expect((await cutOffPosters(page)).every((n) => n === 0)).toBe(true);
     });
 
-    test('a movie opens as a popup and closing it returns to the same place', async ({ page }) => {
+    test('a movie opens over the list and going back returns to the same place', async ({ page }) => {
       await page.goto('/');
       const row = rows(page).first();
       await row.evaluate((el) => (el.scrollLeft = el.clientWidth + 12)); // second "page" of the row
@@ -47,8 +47,7 @@ for (const [size, use] of [['desktop', { viewport: { width: 1280, height: 800 } 
       await expect(page).toHaveURL(/\/movie\/\d+$/);
       expect(await position(page)).toEqual(before);
 
-      if (size === 'desktop') await page.mouse.click(8, 400); // outside the popup
-      else await page.keyboard.press('Escape');
+      await popup(page).getByRole('button', { name: 'Back' }).click();
       await expect(popup(page)).toHaveCount(0);
       await expect(page).toHaveURL('/');
       expect(await position(page)).toEqual(before);
@@ -56,14 +55,14 @@ for (const [size, use] of [['desktop', { viewport: { width: 1280, height: 800 } 
   });
 }
 
-test('the popup also closes with Escape, the ✕ and the browser Back button', async ({ page }) => {
+test('the movie screen closes with Escape, its Back button and the browser Back button', async ({ page }) => {
   await page.goto('/');
   const poster = rows(page).first().locator('a').first();
   for (const close of ['Escape', 'button', 'back'] as const) {
     await poster.click();
     await expect(popup(page)).toBeVisible();
     if (close === 'Escape') await page.keyboard.press('Escape');
-    if (close === 'button') await popup(page).getByRole('button', { name: 'Close' }).click();
+    if (close === 'button') await popup(page).getByRole('button', { name: 'Back' }).click();
     if (close === 'back') await page.goBack();
     await expect(popup(page)).toHaveCount(0);
     await expect(page).toHaveURL('/');

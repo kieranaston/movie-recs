@@ -32,7 +32,7 @@ export function WatchlistButton({
         else await removeFromWatchlist(tmdbId);
       } catch {
         setSaved(!next); // roll back the optimistic toggle
-        router.push('/login?locked=1'); // editing is owner-only
+        router.push('/about?locked=1'); // editing is owner-only
       }
     });
   };

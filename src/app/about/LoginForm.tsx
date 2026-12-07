@@ -11,16 +11,15 @@ export function LoginForm() {
         type="password"
         name="password"
         required
-        autoFocus
         autoComplete="current-password"
         aria-label="Password"
         placeholder="Password"
-        className="rounded-lg bg-gray-800 px-4 py-2.5 text-white placeholder:text-gray-500"
+        className="w-full max-w-sm rounded-full border-2 border-transparent bg-surface px-5 py-3 text-white outline-none placeholder:text-muted-foreground focus:border-white"
       />
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-gray-700 px-4 py-2.5 font-medium text-white transition-colors hover:bg-gray-600 disabled:opacity-60"
+        className="self-start rounded-full bg-accent px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-white hover:text-black disabled:opacity-60"
       >
         Sign in
       </button>

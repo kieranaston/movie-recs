@@ -1,7 +1,8 @@
-import Image from 'next/image';
-import Link from 'next/link';
 import { getWatchlist } from '@/lib/watchlist';
-import { getPosterUrl, extractYear } from '@/lib/tmdb';
+import { yearOf } from '@/lib/scoring';
+import { CatalogMovieCard } from '@/components/CatalogMovieCard';
+import { EmptyState } from '@/components/EmptyState';
+import { POSTER_GRID } from '@/components/poster-row';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,33 +10,14 @@ export default async function WatchlistPage() {
   const items = await getWatchlist();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+    <div className="mx-auto max-w-7xl px-4 pb-12 pt-4 sm:px-6 lg:px-8">
       <h1 className="sr-only">Watchlist</h1>
       {items.length === 0 ? (
-        <p className="text-gray-400">Nothing saved yet — open a film and tap the bookmark to add it.</p>
+        <EmptyState title="Your watchlist is empty" subtitle="Open any movie and choose Add to Watchlist." />
       ) : (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-3">
+        <div className={POSTER_GRID}>
           {items.map((m) => (
-            <div key={m.id} className="group relative">
-              <Link href={`/movie/${m.tmdbId}`} scroll={false} className="block">
-                <div className="relative aspect-[2/3] rounded-lg overflow-hidden bg-gray-800">
-                  <Image
-                    src={getPosterUrl(m.posterPath, 'w342')}
-                    alt={`${m.title} poster`}
-                    fill
-                    sizes="150px"
-                    className="object-cover group-hover:opacity-90 transition-opacity"
-                  />
-                </div>
-                <div className="mt-2">
-                  <h3 className="text-sm font-medium text-white truncate">{m.title}</h3>
-                  <p className="text-xs text-gray-400">
-                    {extractYear(m.releaseDate ?? '')}
-                    {m.voteAverage != null ? ` · ${m.voteAverage.toFixed(1)}` : ''}
-                  </p>
-                </div>
-              </Link>
-            </div>
+            <CatalogMovieCard key={m.id} movie={{ ...m, year: yearOf(m.releaseDate) }} />
           ))}
         </div>
       )}

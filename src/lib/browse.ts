@@ -241,6 +241,8 @@ async function computeRanks(genreId?: number, filter?: GenreFilter) {
     popular: sortBy(strict, (m) => m.voteCount),
   };
 
+  for (const id of PRIORITY) cand[id] = S.rotateWeekly(cand[id]);
+
   // First screen: distinct films across rows, claimed in PRIORITY order.
   const used = new Set<number>();
   const head = {} as Record<SectionId, ScoredMovie[]>;
@@ -276,7 +278,7 @@ const rankIds = unstable_cache(
     const list = [...matched.values()].sort((a, b) => b.settled - a.settled).map((m) => m.id);
     return { full: ids, total: matched.size, list: filter ? list : [] };
   },
-  ['rank-ids-v1'],
+  ['rank-ids-v2'],
   { revalidate: 3600, tags: ['catalog'] }
 );
 

@@ -1,35 +1,26 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import './globals.css';
 import { SiteNav } from '@/components/SiteNav';
-import { Footer } from '@/components/Footer';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
+const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Movie Discovery',
+  title: 'Movie Recs',
   description: 'Browse movies by genre, filtered to the ones worth your time, with underseen gems surfaced',
   metadataBase: new URL(
     process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'
   ),
   openGraph: {
-    title: 'Movie Discovery',
+    title: 'Movie Recs',
     description: 'Browse movies by genre, filtered to the ones worth your time, with underseen gems surfaced',
     type: 'website',
     locale: 'en_CA',
-    siteName: 'Movie Discovery',
+    siteName: 'Movie Recs',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Movie Discovery',
+    title: 'Movie Recs',
     description: 'Browse movies by genre, filtered to the ones worth your time, with underseen gems surfaced',
   },
   robots: {
@@ -51,14 +42,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} h-full antialiased`}
     >
       <body className="min-h-screen flex flex-col bg-background text-foreground">
         <SiteNav />
-        {/* No header bar: pages start just below the floating menu button and use the whole screen. */}
-        <main className="flex-1 pt-16">{children}</main>
-        {modal /* movie popup (app/@modal), shown over the page */}
-        <Footer />
+        <main className="flex-1">{children}</main>
+        {modal /* movie screen (app/@modal), shown over the page */}
       </body>
     </html>
   );

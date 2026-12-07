@@ -3,6 +3,8 @@ package com.kieranaston.movierecs.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.doubleOrNull
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -41,6 +43,17 @@ class Api(baseUrl: String, private val http: OkHttpClient, private val token: ()
     suspend fun addToWatchlist(tmdbId: Int) = send("PUT", "watchlist/$tmdbId")
 
     suspend fun removeFromWatchlist(tmdbId: Int) = send("DELETE", "watchlist/$tmdbId")
+
+    /** Your rating for a movie, or null when unrated. */
+    suspend fun rating(tmdbId: Int): Double? =
+        get<JsonObject>("ratings/$tmdbId")["rating"]?.jsonPrimitive?.doubleOrNull
+
+    /** null removes the rating. */
+    suspend fun setRating(tmdbId: Int, rating: Double?) {
+        if (rating == null) return send("DELETE", "ratings/$tmdbId")
+        val body = buildJsonObject { put("rating", rating) }.toString().toRequestBody("application/json".toMediaType())
+        execute(Request.Builder().url(url("ratings/$tmdbId", emptyArray())).put(body))
+    }
 
     /** Exchanges the owner password for a token. Throws [ApiException] (401 = wrong password). */
     suspend fun login(password: String): String {

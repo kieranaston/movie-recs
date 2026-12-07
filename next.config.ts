@@ -10,6 +10,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The sign-in page moved onto About.
+  redirects: async () => [{ source: '/login', destination: '/about', permanent: false }],
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
   images: {
     remotePatterns: [

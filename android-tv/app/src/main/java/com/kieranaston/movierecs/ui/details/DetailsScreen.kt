@@ -1,5 +1,6 @@
 package com.kieranaston.movierecs.ui.details
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -59,7 +61,25 @@ class DetailsViewModel(private val api: Api, private val tmdbId: Int) : ViewMode
     var detail by mutableStateOf<Load<MovieDetail>>(Load.Loading)
         private set
 
-    init { load() }
+    var rating by mutableStateOf<Double?>(null)
+        private set
+
+    init {
+        load()
+        viewModelScope.launch { runCatching { api.rating(tmdbId) }.onSuccess { rating = it } }
+    }
+
+    /** Shows the new rating at once and puts the old one back if saving fails. */
+    fun rate(value: Double?, onError: () -> Unit) {
+        val previous = rating
+        rating = value
+        viewModelScope.launch {
+            runCatching { api.setRating(tmdbId, value) }.onFailure {
+                rating = previous
+                onError()
+            }
+        }
+    }
 
     fun load() {
         detail = Load.Loading
@@ -73,6 +93,7 @@ fun DetailsScreen(tmdbId: Int) {
     val app = app()
     val vm = viewModel(key = "movie:$tmdbId") { DetailsViewModel(app.api, tmdbId) }
     val watchlist by app.watchlist.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     when (val d = vm.detail) {
         Load.Loading -> DetailsPlaceholder()
@@ -81,6 +102,10 @@ fun DetailsScreen(tmdbId: Int) {
             movie = d.value,
             inWatchlist = app.watchlist.contains(watchlist, tmdbId),
             onToggleWatchlist = { app.watchlist.toggle(d.value.toMovie()) },
+            rating = vm.rating,
+            onRate = { value ->
+                vm.rate(value) { Toast.makeText(context, "Couldn't save your rating", Toast.LENGTH_SHORT).show() }
+            },
         )
     }
 }
@@ -91,7 +116,10 @@ fun DetailsContent(
     movie: MovieDetail,
     inWatchlist: Boolean,
     onToggleWatchlist: () -> Unit,
-    ) {
+    rating: Double? = null,
+    onRate: (Double?) -> Unit = {},
+) {
+    var wheelOpen by remember { mutableStateOf(false) }
     val primary = remember { FocusRequester() }
     val overview = movie.overview ?: "No overview available."
     // The whole overview is always shown, so longer ones get smaller, tighter surroundings.
@@ -150,10 +178,21 @@ fun DetailsContent(
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(if (inWatchlist) "In Watchlist" else "Add to Watchlist")
                 }
+                OutlinedButton(onClick = { wheelOpen = true }) {
+                    Text(rating?.let { "Your rating $it" } ?: "Rate")
+                }
             }
         }
     }
     LaunchedEffect(movie.tmdbId) { runCatching { primary.requestFocus() } }
+
+    if (wheelOpen) {
+        RatingWheel(
+            initial = rating,
+            onSave = { wheelOpen = false; onRate(it) },
+            onDismiss = { wheelOpen = false },
+        )
+    }
 }
 
 /** Character counts at which the layout tightens to fit the overview. */

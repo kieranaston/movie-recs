@@ -85,8 +85,8 @@ export const userWatchlist = pgTable('user_watchlist', {
 ]);
 
 /**
- * Watched titles and their personal rating (0.5–10, one decimal like TMDB, or null when watched but
- * unrated). Title/poster are snapshotted like the watchlist so the list renders without TMDB calls.
+ * Personal ratings, one per title. (The name dates from the old watched list; renaming it
+ * would lose the ratings already saved.)
  */
 export const userWatched = pgTable('user_watched', {
   id: serial('id').primaryKey(),
@@ -121,4 +121,3 @@ export type NewKeyword = typeof keywords.$inferInsert;
 export type ProductionCompany = typeof productionCompanies.$inferSelect;
 export type NewProductionCompany = typeof productionCompanies.$inferInsert;
 export type WatchlistItem = typeof userWatchlist.$inferSelect;
-export type WatchedItem = typeof userWatched.$inferSelect;

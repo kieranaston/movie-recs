@@ -7,7 +7,7 @@ Next.js, Tailwind, Drizzle + PostgreSQL, TMDB. There's also an [Android TV app](
 
 <p>
   <img src="docs/home.jpg" alt="Home page with Top Rated and Hidden Gems rows" width="49%">
-  <img src="docs/movie.jpg" alt="Movie page with watchlist and watched buttons" width="49%">
+  <img src="docs/movie.jpg" alt="Movie page with a watchlist button" width="49%">
 </p>
 
 ## Features
@@ -15,7 +15,7 @@ Next.js, Tailwind, Drizzle + PostgreSQL, TMDB. There's also an [Android TV app](
 - **Genre pages** with sub-filters (Horror → Found Footage, Slasher; Animation → Disney, Pixar, Ghibli).
 - **Six rows everywhere** — Top Rated · Hidden Gems · Fun · Classics · Recent · Popular — ranked by a Bayesian rating
   with recency and "underseen" adjustments. Low-quality and unreleased titles are hidden.
-- **Watchlist, watched list and 0.5–10 ratings**, shared by the site and the TV.
+- **Watchlist**, shared by the site and the TV.
 - A TMDB search.
 
 ## Run it locally
@@ -41,9 +41,9 @@ Develop against a Neon branch, not production: put its connection string in `.en
 
 ## Who can edit
 
-Anyone can browse. Only the owner can change the watchlist, watched list and ratings.
+Anyone can browse. Only the owner can change the watchlist.
 
-- **Website:** sign in at `/login`. Visitors who try to edit are sent there with a "locked" notice.
+- **Website:** sign in on the About page (`/about`). Visitors who try to edit are sent there with a "locked" notice.
 - **TV app / API:** `POST /api/v1/login {"password": "..."}` returns a token; send it as `Authorization: Bearer <token>`
   on writes. The TV app does this from its About tab.
 - Cookies and tokens are derived from the password, never the password itself. Logins and API calls are rate-limited per IP.
@@ -77,7 +77,7 @@ Needs a Node host (not GitHub Pages). Vercel + Neon works:
 
 ```
 src/app/      pages, server actions, /api/v1 (used by the TV app)
-src/lib/      tmdb client, scoring, browse (catalog + sections), watchlist, watched, auth, rate limit
+src/lib/      tmdb client, scoring, browse (catalog + sections), watchlist, auth, rate limit
 src/db/       Drizzle schema + connection
 scripts/      ingest.ts (TMDB → Postgres)
 tests/        unit, integration (Vitest), e2e (Playwright)

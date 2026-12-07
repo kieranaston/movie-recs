@@ -74,7 +74,7 @@ export function SectionRow({
             type="button"
             onClick={() => scroll(-1)}
             aria-label={`Scroll ${label} left`}
-            className="p-1.5 rounded-md text-gray-400 hover:text-white hover:bg-gray-800"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-white hover:bg-accent"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -82,7 +82,7 @@ export function SectionRow({
             type="button"
             onClick={() => scroll(1)}
             aria-label={`Scroll ${label} right`}
-            className="p-1.5 rounded-md text-gray-400 hover:text-white hover:bg-gray-800"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-white hover:bg-accent"
           >
             <ChevronRight className="h-5 w-5" />
           </button>

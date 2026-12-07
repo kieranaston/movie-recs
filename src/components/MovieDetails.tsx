@@ -1,19 +1,15 @@
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
-import { Calendar, Clock, Star, Film, ExternalLink, User } from 'lucide-react';
-import {
-  getMovieDetail, getPosterUrl, getBackdropUrl, getProfileUrl, extractYear,
-  type TMDBCastMember, type TMDBMovieDetail,
-} from '@/lib/tmdb';
+import { getMovieDetail, getBackdropUrl, extractYear, type TMDBMovieDetail } from '@/lib/tmdb';
 import { WatchlistButton } from '@/components/WatchlistButton';
-import { WatchedRating } from '@/components/WatchedRating';
-import { ExpandableText } from '@/components/ExpandableText';
 import { getWatchlistIds } from '@/lib/watchlist';
-import { getWatchedRatings } from '@/lib/watched';
+import { RatingWheel } from '@/components/RatingWheel';
+import { getRating } from '@/lib/ratings';
 
 /**
  * A movie's details. Rendered as the full /movie/[id] page and inside the popup that opens over
  * lists (app/@modal/(.)movie/[id]), so both look the same.
+ * Shows what the TV app's movie screen shows.
  */
 export async function MovieDetails({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,8 +24,8 @@ export async function MovieDetails({ params }: { params: Promise<{ id: string }>
     movie = await getMovieDetail(movieId);
   } catch {
     return (
-      <article className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="text-center py-12 text-gray-400">
+      <article className="px-4 py-20">
+        <div className="text-center py-12 text-muted-foreground">
           <p>Unable to load movie details.</p>
           <p className="text-sm mt-1">Please try again later.</p>
         </div>
@@ -37,198 +33,76 @@ export async function MovieDetails({ params }: { params: Promise<{ id: string }>
     );
   }
 
-  const [watchlistIds, watchedRatings] = await Promise.all([getWatchlistIds(), getWatchedRatings()]);
+  const [watchlistIds, rating] = await Promise.all([getWatchlistIds(), getRating(movieId)]);
   const inWatchlist = watchlistIds.includes(movieId);
-  const watched = watchedRatings.has(movieId);
-  const rating = watchedRatings.get(movieId) ?? null;
 
-  const genres = movie.genres?.map((g) => g.name).join(', ') ?? 'N/A';
-  const year = extractYear(movie.release_date);
-  const runtime = movie.runtime ? `${movie.runtime} min` : 'N/A';
-
-  const cast = [...(movie.credits?.cast ?? [])].sort((a, b) => a.order - b.order).slice(0, 15);
+  const runtime = movie.runtime ? formatRuntime(movie.runtime) : null;
+  const facts = [runtime, extractYear(movie.release_date), movie.vote_average ? movie.vote_average.toFixed(1) : null].filter(Boolean);
+  const genres = movie.genres?.map((g) => g.name) ?? [];
+  const cast = [...(movie.credits?.cast ?? [])].sort((a, b) => a.order - b.order).slice(0, 6).map((c) => c.name);
   const directors = (movie.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name);
 
   return (
-    <article className="relative mx-auto max-w-6xl">
-      {/* A short, faded backdrop behind the header — the useful info starts on the first screen. */}
-      <div className="absolute inset-x-0 top-0 h-56 overflow-hidden sm:h-72 sm:rounded-t-2xl" aria-hidden="true">
-        <Image
-          src={getBackdropUrl(movie.backdrop_path, 'w1280')}
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 1152px) 1152px, 100vw"
-          className="object-cover opacity-50"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/60 to-transparent" />
+    <article className="relative isolate md:min-h-dvh">
+      {/* Phones: the backdrop is a banner above the text. Wider screens: it fills the screen behind it. */}
+      <div className="relative aspect-video w-full md:absolute md:inset-0 md:-z-10 md:aspect-auto" aria-hidden="true">
+        {movie.backdrop_path && (
+          <Image src={getBackdropUrl(movie.backdrop_path, 'w1280')} alt="" fill priority sizes="100vw" className="object-cover" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent to-60%" />
+        <div className="absolute inset-0 hidden bg-[linear-gradient(to_right,var(--background),rgb(10_10_10/0.85)_65%,transparent)] md:block" />
       </div>
 
-      <div className="relative px-4 pb-8 pt-20 sm:px-8 sm:pt-28">
-        {/* Header: poster beside title and facts; actions under the title (own full-width line on phones). */}
-        <div className="grid grid-cols-[auto_1fr] items-end gap-x-4 gap-y-4 sm:gap-x-8">
-          <div className="relative aspect-[2/3] w-28 shrink-0 self-end sm:row-span-2 overflow-hidden rounded-lg bg-gray-800 shadow-2xl sm:w-44 lg:w-52">
-            <Image
-              src={getPosterUrl(movie.poster_path, 'w500')}
-              alt={`${movie.title} poster`}
-              fill
-              priority
-              sizes="(min-width: 1024px) 208px, (min-width: 640px) 176px, 112px"
-              className="object-cover"
-            />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-white sm:text-4xl">{movie.title}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-300">
-              <span className="flex items-center gap-1">
-                <Calendar className="h-4 w-4" aria-hidden="true" />
-                {year}
-              </span>
-              {movie.runtime ? (
-                <span className="flex items-center gap-1">
-                  <Clock className="h-4 w-4" aria-hidden="true" />
-                  {runtime}
-                </span>
-              ) : null}
-              <span className="flex items-center gap-1">
-                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" aria-hidden="true" />
-                {movie.vote_average?.toFixed(1) ?? 'N/A'} ({movie.vote_count?.toLocaleString() ?? '0'})
-              </span>
-              {movie.genres && movie.genres.length > 0 && (
-                <span className="hidden items-center gap-1 sm:flex">
-                  <Film className="h-4 w-4" aria-hidden="true" />
-                  {genres}
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2 sm:self-start">
-            <Actions movie={movie} inWatchlist={inWatchlist} watched={watched} rating={rating} />
-          </div>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="space-y-8 lg:col-span-2">
-            <section aria-labelledby="overview-heading">
-              <h2 id="overview-heading" className="sr-only">Overview</h2>
-              {movie.tagline && <p className="mb-3 italic text-gray-400">&ldquo;{movie.tagline}&rdquo;</p>}
-              <ExpandableText text={movie.overview || 'No overview available.'} />
-              {directors.length > 0 && (
-                <p className="mt-3 text-sm text-gray-400">
-                  Directed by <span className="text-gray-200">{directors.join(', ')}</span>
-                </p>
-              )}
-            </section>
-
-            {cast.length > 0 && <CastList cast={cast} />}
-          </div>
-
-          <aside className="space-y-4">
-            <dl className="grid grid-cols-2 gap-4 text-sm lg:grid-cols-1">
-              <div>
-                <dt className="text-gray-500">Original Title</dt>
-                <dd className="font-medium text-white">{movie.original_title}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Original Language</dt>
-                <dd className="font-medium capitalize text-white">{movie.original_language}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Release Date</dt>
-                <dd className="font-medium text-white">{movie.release_date}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Genres</dt>
-                <dd className="font-medium text-white">{genres}</dd>
-              </div>
-            </dl>
-            <div className="flex flex-col gap-2">
-              {movie.imdb_id && (
-                <a
-                  href={`https://www.imdb.com/title/${movie.imdb_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-lg bg-gray-800 py-2.5 font-medium text-white transition-colors hover:bg-gray-700"
-                >
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  View on IMDb
-                </a>
-              )}
-              {movie.homepage && (
-                <a
-                  href={movie.homepage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-lg bg-gray-800 py-2.5 font-medium text-white transition-colors hover:bg-gray-700"
-                >
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  Official Website
-                </a>
-              )}
-            </div>
-          </aside>
+      <div className="px-4 pb-10 pt-2 md:w-2/3 md:max-w-3xl md:px-12 md:pb-12 md:pt-20">
+        <h1 className="text-3xl font-bold tracking-tight text-white md:text-5xl">{movie.title}</h1>
+        <p className="mt-3 text-sm text-muted-foreground">{facts.join('  ·  ')}</p>
+        {genres.length > 0 && <p className="mt-1 text-sm text-muted-foreground">{genres.join(' · ')}</p>}
+        {movie.tagline && <p className="mt-4 font-medium italic text-muted-foreground">{movie.tagline}</p>}
+        <p className="mt-3 whitespace-pre-line leading-relaxed md:text-lg">{movie.overview || 'No overview available.'}</p>
+        <Credit label="Directed by" names={directors} />
+        <Credit label="Starring" names={cast} />
+        <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-start">
+          <WatchlistButton
+            tmdbId={movie.id}
+            inWatchlist={inWatchlist}
+            showLabel
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-muted-foreground/60 px-5 py-3 text-sm font-medium text-white transition-colors hover:border-white hover:bg-white hover:text-black sm:w-auto sm:py-2.5"
+          />
+          <RatingWheel
+            key={movie.id}
+            tmdbId={movie.id}
+            rating={rating}
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-muted-foreground/60 px-5 py-3 text-sm font-medium text-white transition-colors hover:border-white hover:bg-white hover:text-black sm:py-2.5"
+          />
         </div>
       </div>
     </article>
   );
 }
 
-/** Top-billed cast as a scrollable strip of headshots. */
-function CastList({ cast }: { cast: TMDBCastMember[] }) {
+function Credit({ label, names }: { label: string; names: string[] }) {
+  if (names.length === 0) return null;
   return (
-    <section aria-labelledby="cast-heading">
-      <h2 id="cast-heading" className="mb-4 text-xl font-bold text-white">Cast</h2>
-      <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]">
-        {cast.map((p) => {
-          const photo = getProfileUrl(p.profile_path);
-          return (
-            <li key={`${p.id}-${p.character}`} className="w-24 shrink-0 snap-start sm:w-28">
-              <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-gray-800">
-                {photo ? (
-                  <Image src={photo} alt="" fill sizes="112px" className="object-cover" loading="lazy" />
-                ) : (
-                  <User className="absolute inset-0 m-auto h-8 w-8 text-gray-600" aria-hidden="true" />
-                )}
-              </div>
-              <p className="mt-2 line-clamp-2 text-sm font-medium leading-tight text-white">{p.name}</p>
-              {p.character && <p className="mt-0.5 line-clamp-2 text-xs leading-tight text-gray-400">{p.character}</p>}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <p className="mt-3 text-sm">
+      <span className="mr-1 text-muted-foreground">{label}</span> {names.join(', ')}
+    </p>
   );
 }
 
-function Actions({ movie, inWatchlist, watched, rating }: { movie: TMDBMovieDetail; inWatchlist: boolean; watched: boolean; rating: number | null }) {
-  return (
-    <>
-      <WatchlistButton
-        tmdbId={movie.id}
-        inWatchlist={inWatchlist}
-        showLabel
-        className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-medium text-white transition-colors hover:bg-red-700 aria-pressed:bg-gray-800 aria-pressed:hover:bg-gray-700"
-      />
-      <WatchedRating tmdbId={movie.id} watched={watched} rating={rating} />
-    </>
-  );
-}
+/** 116 → "1h 56m", 45 → "45m". */
+const formatRuntime = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`);
 
 /** Placeholder with the same shape as the details, shown while they load. Static: no pulsing. */
 export function MovieDetailSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-8 pt-20 sm:px-8 sm:pt-28" aria-busy="true" aria-label="Loading movie">
-      <div className="flex items-end gap-4 sm:gap-8">
-        <div className="aspect-[2/3] w-28 shrink-0 rounded-lg bg-gray-800 sm:w-44 lg:w-52" />
-        <div className="flex-1 space-y-3">
-          <div className="h-8 w-2/3 rounded bg-gray-800" />
-          <div className="h-4 w-1/2 rounded bg-gray-800/70" />
-        </div>
-      </div>
-      <div className="mt-8 max-w-2xl space-y-2">
-        <div className="h-4 w-full rounded bg-gray-800/70" />
-        <div className="h-4 w-full rounded bg-gray-800/70" />
-        <div className="h-4 w-3/4 rounded bg-gray-800/70" />
+    <div aria-busy="true" aria-label="Loading movie">
+      <div className="aspect-video w-full md:hidden" />
+      <div className="max-w-2xl space-y-4 px-4 pt-2 md:px-12 md:pt-20">
+        <div className="h-10 w-2/3 rounded bg-accent" />
+        <div className="h-4 w-1/3 rounded bg-accent" />
+        <div className="h-4 w-full rounded bg-accent" />
+        <div className="h-4 w-full rounded bg-accent" />
+        <div className="h-4 w-3/4 rounded bg-accent" />
       </div>
     </div>
   );

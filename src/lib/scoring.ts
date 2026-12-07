@@ -121,6 +121,22 @@ export function passesGate(m: Scorable): boolean {
   return true;
 }
 
+// --- weekly rotation: rows would barely change otherwise, so each week reorders their strongest films. ---
+export const ROTATE_POOL = 60;
+
+/** Weeks since the epoch, rolling over on Mondays (UTC). */
+export const weekNumber = (now: Date = new Date()): number => Math.floor((now.getTime() / 86_400_000 + 3) / 7);
+
+/** Shuffle the top ROTATE_POOL of a ranking, the same way all week; everything below keeps its rank. */
+export function rotateWeekly<T extends { id: number }>(ranked: T[], week: number = weekNumber()): T[] {
+  const key = (m: T) => {
+    let h = Math.imul(m.id ^ Math.imul(week, 0x9e3779b1), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+  };
+  return [...ranked.slice(0, ROTATE_POOL).sort((a, b) => key(a) - key(b)), ...ranked.slice(ROTATE_POOL)];
+}
+
 // Age buckets used to derive era medians from the catalog.
 export const AGE_BUCKETS: [number, number][] = [
   [0, 2], [3, 5], [6, 10], [11, 20], [21, 40], [41, 200],

@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db';
-import { userWatchlist, userWatched } from '@/db/schema';
+import { userWatchlist } from '@/db/schema';
 import { allowRequest } from '@/lib/rate-limit';
 import { addToWatchlist, removeFromWatchlist } from '@/app/watchlist/actions';
-import { setRating, setWatched } from '@/app/watched/actions';
 import { resetDb, type TestDb } from '../helpers/test-db';
 import { seedCatalog } from '../helpers/fixtures';
 
@@ -36,27 +35,5 @@ describe('watchlist server actions', () => {
 
     await removeFromWatchlist(155);
     expect(await db.select().from(userWatchlist)).toHaveLength(0);
-  });
-});
-
-describe('watched server actions', () => {
-  it('records watched + rating', async () => {
-    await seedCatalog(db as unknown as TestDb);
-
-    await setWatched(155, true);
-
-    const watched = await db.select().from(userWatched);
-    expect(watched).toHaveLength(1);
-    expect(watched[0]).toMatchObject({ tmdbId: 155, title: 'The Dark Knight', rating: null });
-
-    await setRating(155, 7.8);
-    expect((await db.select().from(userWatched))[0].rating).toBeCloseTo(7.8, 5);
-
-    await expect(setRating(155, 10.5)).rejects.toThrow('Invalid rating'); // out of range
-    await expect(setRating(155, 7.85)).rejects.toThrow('Invalid rating'); // more than one decimal
-    expect((await db.select().from(userWatched))[0].rating).toBeCloseTo(7.8, 5);
-
-    await setWatched(155, false);
-    expect(await db.select().from(userWatched)).toHaveLength(0);
   });
 });

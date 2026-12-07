@@ -2,11 +2,11 @@
 
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { X } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 /**
- * Popup shell for a movie opened from a list. Closing goes back in history, so the list underneath
- * (never unmounted) is exactly where you left it. Closes on the ✕, Escape, or a click outside.
+ * A movie opened from a list fills the screen, as in the TV app. Back goes back in history, so the list
+ * underneath (never unmounted) is exactly where you left it. Also closes on Escape.
  */
 export function MovieModal({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -29,22 +29,17 @@ export function MovieModal({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-0 sm:p-6"
-      onClick={(e) => e.target === e.currentTarget && router.back()} // only clicks on the backdrop itself
-    >
-      <div role="dialog" aria-modal="true" aria-label="Movie details" className="relative w-full max-w-6xl rounded-none bg-gray-950 shadow-2xl sm:my-4 sm:rounded-2xl sm:border sm:border-gray-800">
-        <button
-          ref={closeButton}
-          type="button"
-          onClick={() => router.back()}
-          className="absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-700/60 bg-gray-950/80 text-white backdrop-blur hover:bg-gray-800"
-          aria-label="Close"
-        >
-          <X className="h-5 w-5" />
-        </button>
-        {children}
-      </div>
+    <div role="dialog" aria-modal="true" aria-label="Movie details" className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background">
+      <button
+        ref={closeButton}
+        type="button"
+        onClick={() => router.back()}
+        className="fixed left-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur hover:bg-black"
+        aria-label="Back"
+      >
+        <ArrowLeft className="h-5 w-5" />
+      </button>
+      {children}
     </div>
   );
 }

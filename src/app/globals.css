@@ -3,25 +3,27 @@
 :root {
   --background: #0a0a0a;
   --foreground: #ededed;
-  --primary: #e50914;
+  --primary: #e11d2e;
   --primary-foreground: #ffffff;
+  --surface: #161616;
   --secondary: #1a1a1a;
   --secondary-foreground: #ededed;
   --muted: #1a1a1a;
-  --muted-foreground: #a1a1a1;
+  --muted-foreground: #a3a3a3;
   --accent: #262626;
   --accent-foreground: #ededed;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --border: #262626;
   --input: #262626;
-  --ring: #e50914;
+  --ring: #e11d2e;
   --radius: 0.5rem;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -39,8 +41,7 @@
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 0.125rem);
   --radius-xl: calc(var(--radius) + 0.25rem);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
 }
 
 * {

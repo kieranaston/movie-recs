@@ -3,7 +3,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { getPosterUrl } from '@/lib/tmdb';
-import type { CardMovie } from '@/lib/browse';
+
+/** Search and watchlist titles can come without a rating. */
+export type PosterMovie = { tmdbId: number; title: string; year: number | null; posterPath: string | null; voteAverage: number | null };
 
 /**
  * Poster card. Hover (mouse) or keyboard focus lifts it: a slight zoom, plus a shadow and outline that
@@ -12,7 +14,7 @@ import type { CardMovie } from '@/lib/browse';
  * `hover:` only applies on devices that can hover. Clicking opens the movie straight away (no press
  * animation). Respects "reduce motion". Saving happens on the movie page, so the card has no button.
  */
-export function CatalogMovieCard({ movie }: { movie: CardMovie }) {
+export function CatalogMovieCard({ movie }: { movie: PosterMovie }) {
   const year = movie.year ?? '—';
   return (
     <div
@@ -26,7 +28,7 @@ export function CatalogMovieCard({ movie }: { movie: CardMovie }) {
       <Link href={`/movie/${movie.tmdbId}`} scroll={false} className="block outline-none" aria-label={`${movie.title} (${year})`}>
         <div
           className={[
-            'relative aspect-[2/3] rounded-lg bg-gray-800',
+            'relative aspect-[2/3] rounded-lg bg-accent',
             // Shadow + outline live on a separate layer whose opacity fades (cheaper than animating shadows).
             'after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:opacity-0',
             'after:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)] after:ring-2 after:ring-white/80',
@@ -45,9 +47,10 @@ export function CatalogMovieCard({ movie }: { movie: CardMovie }) {
           </div>
         </div>
         <div className="mt-2">
-          <h3 className="truncate text-sm font-medium text-gray-200 group-hover:text-white">{movie.title}</h3>
-          <p className="text-xs text-gray-400">
-            {year} · <span className="text-gray-300">{movie.voteAverage.toFixed(1)}</span>
+          <h3 className="truncate text-sm font-medium text-foreground group-hover:text-white">{movie.title}</h3>
+          <p className="text-xs text-muted-foreground">
+            {year}
+            {movie.voteAverage ? <> · <span className="text-foreground">{movie.voteAverage.toFixed(1)}</span></> : null}
           </p>
         </div>
       </Link>
