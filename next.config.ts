@@ -13,15 +13,8 @@ const nextConfig: NextConfig = {
   // The sign-in page moved onto About.
   redirects: async () => [{ source: '/login', destination: '/about', permanent: false }],
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'image.tmdb.org',
-        pathname: '/t/p/**',
-      },
-    ],
-  },
+  // TMDB already serves resized images, so skip Vercel's optimizer and its monthly limit.
+  images: { unoptimized: true },
 };
 
 export default nextConfig;

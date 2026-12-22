@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: write # lets the last step keep the schedule switched on
 
 concurrency:
   group: ingest
@@ -48,3 +49,9 @@ jobs:
           token=$(curl -fsS -X POST "$SITE_URL/api/v1/login" -H 'content-type: application/json' \
             -d "$(jq -n --arg p "$SITE_PASSWORD" '{password:$p}')" | jq -r .token)
           curl -fsS -X POST "$SITE_URL/api/revalidate" -H "authorization: Bearer $token"
+      # GitHub switches off schedules in public repos after 60 days without commits.
+      # Re-enabling the workflow on each run is meant to prevent that.
+      - name: Keep the schedule on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable ingest.yml --repo "$GITHUB_REPOSITORY"
